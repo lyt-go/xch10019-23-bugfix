@@ -38,11 +38,50 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  values: Record<string, string> = {},
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, values }),
   })
+  return await response.json()
+}
+
+export async function fetchEntry(key: string, id: number): Promise<EntryRow> {
+  const response = await request(`/api/${key}/${id}`)
+  if (!response.ok) throw new Error('业务记录读取失败')
+  return await response.json()
+}
+
+export type CensusCredential = {
+  普查记录: number
+  轮次: number
+  状态: string
+  当前确认状态?: string
+  执行记录: Record<string, unknown> | null
+  本轮确认: Record<string, unknown> | null
+  次日重查: Record<string, unknown> | null
+}
+
+export async function fetchCensusCredential(id: number): Promise<CensusCredential> {
+  const response = await request(`/api/population_census/${id}/credential`)
+  if (!response.ok) throw new Error('普查确认凭据读取失败')
+  return await response.json()
+}
+
+export type AnnualSources = {
+  试算状态: string
+  来源数量: number
+  采用数值: number
+  来源详情: Record<string, unknown>[]
+  待办确认: Record<string, unknown>[]
+  次日重查待办: Record<string, unknown>[]
+  缺失来源: Record<string, unknown>[]
+}
+
+export async function fetchAnnualSources(id: number): Promise<AnnualSources> {
+  const response = await request(`/api/annual_summary/${id}/sources`)
+  if (!response.ok) throw new Error('年度普查来源读取失败')
   return await response.json()
 }
 

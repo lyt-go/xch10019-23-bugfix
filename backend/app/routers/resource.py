@@ -82,6 +82,35 @@ def get_entry(module: str, entry_id: int) -> dict[str, Any]:
     return entry
 
 
+@router.get("/annual_summary/{entry_id}/sources", response_model=dict)
+def annual_sources(entry_id: int) -> dict[str, Any]:
+    """年度编制回查当前可入账的普查确认凭据及其来源详情。"""
+    service = require_service("annual_summary")
+    entry = service.get_entry(entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail=f"总结报告 {entry_id} 不存在或已归档")
+    return service.collect_sources()
+
+
+@router.get("/population_census/{entry_id}/credential", response_model=dict)
+def census_credential(entry_id: int) -> dict[str, Any]:
+    """普查列表核对本轮确认：返回本轮执行数据和已登记的确认凭据。"""
+    service = require_service("population_census")
+    entry = service.get_entry(entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail=f"普查记录 {entry_id} 不存在或已归档")
+    current_round = int(entry.get("轮次") or 1)
+    return {
+        "普查记录": entry_id,
+        "轮次": current_round,
+        "状态": entry.get("status"),
+        "当前确认状态": entry.get("当前确认状态"),
+        "执行记录": service.execution_for_round(entry, current_round),
+        "本轮确认": service.confirmation_for_round(entry, current_round),
+        "次日重查": entry.get("次日重查"),
+    }
+
+
 @router.post("/{module}", response_model=ActionResult)
 def create_entry(module: str, payload: EntryPayload) -> ActionResult:
     service = require_service(module)
@@ -94,5 +123,6 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
+    entry, message = service.run_action(
+        entry_id, payload.action.strip(), values=payload.values)
     return ActionResult(ok=entry is not None, message=message, entry=entry)

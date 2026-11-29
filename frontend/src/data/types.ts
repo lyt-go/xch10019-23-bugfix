@@ -19,6 +19,8 @@ export type ModuleMeta = {
   actionTargets: Record<string, string>
   hold?: { action: string; source: string; match_field: string; source_status: string; message: string } | null
   metrics: string[]
+  /** 只读展示字段，由后端按业务状态派生，例如本轮确认状态。 */
+  extraColumns?: string[]
 }
 
 export type PageResult = {
